@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Form,
@@ -88,8 +88,21 @@ const HarvestNewContent = () => {
     return Promise.resolve();
   };
 
-  const handleBatchChange = () => {
-    form.setFieldsValue({ flushNo: calculatedFlushNo });
+  useEffect(() => {
+    if (batchId) {
+      form.setFieldsValue({ flushNo: calculatedFlushNo });
+    }
+  }, [batchId, form]);
+
+  const handleBatchChange = (value: string) => {
+    const nextFlushNo = (() => {
+      if (!value) return 1;
+      const batchHarvests = harvests.filter((h) => h.batchId === value);
+      if (batchHarvests.length === 0) return 1;
+      const maxFlushNo = Math.max(...batchHarvests.map((h) => h.flushNo));
+      return maxFlushNo + 1;
+    })();
+    form.setFieldsValue({ flushNo: nextFlushNo });
   };
 
   const handleGradingChange = () => {
@@ -210,16 +223,22 @@ const HarvestNewContent = () => {
                   { required: true, message: '请输入潮次' },
                   { type: 'number', min: 1, message: '潮次至少为1' },
                 ]}
+                extra={
+                  batchId ? (
+                    <span className="text-xs text-gray-500">
+                      系统建议：第 <span className="font-semibold text-[#2D5A27]">{calculatedFlushNo}</span> 潮
+                      {calculatedFlushNo > 1 && ` (该批次已有 ${calculatedFlushNo - 1} 潮采收记录)`}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">请先选择批次以获取建议潮次</span>
+                  )
+                }
               >
                 <InputNumber
                   className="w-full"
                   min={1}
                   placeholder="请输入潮次"
-                  addonBefore={
-                    <span className="text-gray-500 text-xs">
-                      第 {calculatedFlushNo} 潮
-                    </span>
-                  }
+                  addonAfter="潮"
                 />
               </Form.Item>
             </Col>

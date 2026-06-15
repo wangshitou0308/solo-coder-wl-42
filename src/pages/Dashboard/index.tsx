@@ -31,10 +31,10 @@ const Dashboard = () => {
 
   const stats = useMemo(() => {
     const activeBatches = batches.filter((b) => b.status !== 'discarded');
-    const currentMonth = dayjs().format('YYYY-MM');
+    const now = dayjs();
     
     const monthHarvests = harvests.filter((h) => 
-      dayjs(h.date).format('YYYY-MM') === currentMonth
+      dayjs(h.date).isSame(now, 'month')
     );
     
     const totalYield = monthHarvests.reduce((sum, h) => sum + h.totalWeight, 0);
@@ -70,11 +70,11 @@ const Dashboard = () => {
   }, [batches]);
 
   const monthlyYieldByVariety = useMemo(() => {
-    const currentYear = dayjs().year();
+    const now = dayjs();
     const varietyData: Record<string, number> = {};
     
     harvests.forEach((h) => {
-      if (dayjs(h.date).year() === currentYear) {
+      if (dayjs(h.date).isSame(now, 'month')) {
         const batch = batches.find((b) => b.id === h.batchId);
         if (batch) {
           varietyData[batch.variety] = (varietyData[batch.variety] || 0) + h.totalWeight;
